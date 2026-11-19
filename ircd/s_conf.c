@@ -2917,7 +2917,7 @@ int	prep_kline(int tkline, aClient *cptr, aClient *sptr, int parc, char **parv)
 		/* disallow all forms of bad u@h format and block *@* without flags too */
 		err = 1;
 	}
-	if (!err && host && strchr(host, '/') && match_ipmask_client(host, sptr, 0, 1) == -1)
+	if (!err && host && strchr(host, '/') && match_ipmask_client(host, cptr, 0, 1) == -1)
 	{
 		/* check validity of 1.2.3.0/24 or it will be spewing errors
 		** for every connecting client. */
