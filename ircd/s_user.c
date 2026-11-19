@@ -205,14 +205,26 @@ int	hunt_server(aClient *cptr, aClient *sptr, char *command, int server,
 			return HUNTED_ISME;
 		if (match(acptr->name, parv[server]))
 			parv[server] = acptr->name;
-		if (IsService(sptr)
-		    && (IsServer(acptr->from)
-			&& !match_service_dist(acptr, sptr->service->dist)))
-		    {
-			sendto_one(sptr, replies[ERR_NOSUCHSERVER], ME, BadTo(parv[0]), 
-				   parv[server]);
-			return(HUNTED_NOSUCH);
-		    }
+		if (IsService(sptr) && IsServer(acptr->from))
+		{
+			aClient *distserver = NULL;
+
+			if (IsServer(acptr) || IsMe(acptr))
+				distserver = acptr;
+			else if (IsPerson(acptr) && acptr->user &&
+			         acptr->user->servp)
+				distserver = acptr->user->servp->bcptr;
+			else if (IsService(acptr) && acptr->service->servp)
+				distserver = acptr->service->servp->bcptr;
+
+			if (!distserver || !distserver->serv ||
+			    !match_service_dist(distserver, sptr->service->dist))
+			{
+				sendto_one(sptr, replies[ERR_NOSUCHSERVER], ME,
+				           BadTo(parv[0]), parv[server]);
+				return(HUNTED_NOSUCH);
+			}
+		}
 		sendto_one(acptr, command, parv[0],
 			   parv[1], parv[2], parv[3], parv[4],
 			   parv[5], parv[6], parv[7], parv[8]);
