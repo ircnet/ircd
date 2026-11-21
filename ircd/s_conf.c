@@ -2929,7 +2929,7 @@ badkline:
 	if (err)
 	{
 		/* error */
-		if (!IsPerson(sptr))
+		if (!IsPerson(sptr) && !IsService(sptr))
 		{
 			sendto_one(sptr, ":%s NOTICE %s "
 				":T/KLINE: Incorrect format",
@@ -3045,7 +3045,7 @@ int	m_untkline(aClient *cptr, aClient *sptr, int parc, char **parv)
 	if (!host)
 	{
 		/* error */
-		if (!IsPerson(sptr))
+		if (!IsPerson(sptr) && !IsService(sptr))
 		{
 			sendto_one(sptr, ":%s NOTICE %s "
 				":UNTKLINE: Incorrect format",
