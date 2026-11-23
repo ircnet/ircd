@@ -265,6 +265,10 @@ static char *iauth_read_token(char *p, char *dst, size_t dstlen)
  */
 static	void	next_io(int cl, AnInstance *last)
 {
+	/* A completed entry must never request a new registration hold. */
+	if (cldata[cl].state & A_DONE)
+		return;
+
 	/* If any module set A_DENY, stop scheduling immediately */
 	if (cldata[cl].state & A_DENY)
 	{
@@ -312,11 +316,6 @@ static	void	next_io(int cl, AnInstance *last)
 			}
 			return;
 		}
-	}
-	/* Stop here if this entry is already completed (A_DONE) */
-	if (cldata[cl].state & A_DONE)
-	{
-		return;
 	}
 
 	/* Next, ensure that the previously running instance has cleaned up its FDs.
@@ -411,17 +410,6 @@ static	void	next_io(int cl, AnInstance *last)
 						  modname, inst->in));
 				continue;
 			}
-
-			/* Defer wait_for_reg modules until client registration */
-			if (inst->wait_for_reg && !(cldata[cl].state & A_REG_PENDING))
-			{
-				cldata[cl].instance = inst->nexti;
-				DebugLog((ALOG_DIO, 0,
-						  "deferring module \"%s\" (in=%d) "
-						  "waiting for client registration",
-						  modname, inst->in));
-				continue;
-			}
 		}
 
 	    cm = conf_match(cl, cldata[cl].instance);
@@ -432,10 +420,19 @@ static	void	next_io(int cl, AnInstance *last)
 		      (cm==-1) ? "no match" : (cm==0) ? "match" : "try again",
 		      cldata[cl].instance, cldata[cl].instance->mod->name));
 	    if (cm == 0)
+	    {
+		/* A matching module waiting for registration is still pending.
+		 * Resolve conf_match first so DNS-dependent modules also remain
+		 * pending, while modules that cannot match are marked done.
+		 */
+		if (!cldata[cl].instance->wait_for_reg ||
+		    (cldata[cl].state & A_REG_PENDING))
 		    break;
+		cldata[cl].ileft += 1;
+	    }
 	    if (cm == -1)
 		    SetBit(cldata[cl].idone, cldata[cl].instance->in);
-	    else /* cm == 1 */
+	    else if (cm == 1)
 		    cldata[cl].ileft += 1;
 	    cldata[cl].instance = cldata[cl].instance->nexti;
 	}
