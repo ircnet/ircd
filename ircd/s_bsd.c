@@ -1891,6 +1891,18 @@ static	void	read_listener(aClient *cptr)
 	    }
 }
 
+/* Keep the event loop and queued-input parser on the same auth gate. */
+static int client_waiting_auth(aClient *cptr)
+{
+#if defined(USE_IAUTH)
+	return DoingDNS(cptr) || DoingAuth(cptr) || WaitingXAuth(cptr) ||
+	    (DoingXAuth(cptr) &&
+	     !((iauth_options & XOPT_EARLYPARSE) || (cptr->flags & DEFER_USER_REG)));
+#else
+	return DoingDNS(cptr) || DoingAuth(cptr);
+#endif
+}
+
 /*
 ** client_packet
 **
@@ -1900,6 +1912,12 @@ static	void	read_listener(aClient *cptr)
 static	int	client_packet(aClient *cptr)
 {
 	Reg	int	dolen = 0;
+
+	/* A PROXY header can start authentication in the same read that
+	 * queued these IRC bytes. Leave them buffered until auth permits it.
+	 */
+	if (client_waiting_auth(cptr))
+		return 1;
 
 	while (DBufLength(&cptr->recvQ) && !NoNewLine(cptr) &&
 	       ((cptr->status < STAT_UNKNOWN) ||
@@ -2201,14 +2219,7 @@ int	read_message(time_t delay, FdAry *fdp, int ro)
 			** if any of these is true, data won't be parsed
 			** so no need to check for anything!
 			*/
-#if defined(USE_IAUTH)
-				if ((DoingDNS(cptr) || DoingAuth(cptr) || WaitingXAuth(cptr) ||
-					 (DoingXAuth(cptr) &&
-					  !((iauth_options & XOPT_EARLYPARSE) || (cptr->flags & DEFER_USER_REG)))) &&
-					!DoingPP2(cptr))
-#else
-				if ((DoingDNS(cptr) || DoingAuth(cptr)) && !DoingPP2(cptr))
-#endif
+			if (client_waiting_auth(cptr) && !DoingPP2(cptr))
 				continue;
 #if !defined(USE_POLL)
 			if (fd > highfd)
