@@ -3929,6 +3929,9 @@ int	m_encap(aClient *cptr, aClient *sptr, int parc, char *parv[])
 	}
 	else if (MyService(cptr))
 	{
+		if (!(cptr->service->permissions & SERVICE_WANT_ENCAP))
+			return m_nopriv(cptr, sptr, parc, parv);
+
 		/* Check whether the command is whitelisted */
 		whitelisted = encap_whitelisted(parv[2]);
 		if (!whitelisted)
