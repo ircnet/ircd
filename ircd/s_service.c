@@ -112,7 +112,8 @@ aClient *best_service_with_flags(int flags) {
 
 	for (sp = svctop; sp; sp = sp->nexts)
 	{
-		if ((bcptr = sp->bcptr) && is_allowed(sp->bcptr, flags))
+		if ((bcptr = sp->bcptr) &&
+		    (sp->permissions & flags) == flags)
 		{
 			if (!acptr || bcptr->hopcount < acptr->hopcount)
 			{

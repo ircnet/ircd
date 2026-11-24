@@ -3591,7 +3591,11 @@ int	is_allowed(aClient *cptr, long function)
 
 	if (IsService(cptr))
 	{
-		return cptr->service->permissions & function;
+		if (function == ACL_TKLINE)
+			return (cptr->service->permissions & SERVICE_WANT_TKLINE) != 0;
+		if (function == ACL_KLINE)
+			return (cptr->service->permissions & SERVICE_WANT_KLINE) != 0;
+		return 0;
 	}
 
 	/* We cannot judge not our clients. Yet. */
