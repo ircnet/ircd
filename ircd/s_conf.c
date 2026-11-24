@@ -394,8 +394,12 @@ long kline_flags_parse(char *string)
 	char *s;
 	int flags = 0;
 
+	if (!string)
+		return 0;
 	for (s = string; *s; s++)
 	{
+		if (isspace((unsigned char)*s))
+			continue;
 		switch (*s)
 		{
 			case 'S':
@@ -2145,6 +2149,14 @@ int 	initconf(int opt)
 			if (tmp && *tmp)
 			{
 				aconf->flags = kline_flags_parse(tmp);
+				if (aconf->flags == -1)
+				{
+					sendto_flag(SCH_ERROR,
+						    "Invalid K-line flags '%s' for %s@%s; ignoring K-line",
+						    tmp, aconf->name ? aconf->name : "*",
+						    aconf->host ? aconf->host : "*");
+					continue;
+				}
 			}
 		}
 		(void)collapse(aconf->host);
@@ -2981,7 +2993,7 @@ badkline:
 			return MAXPENALTY;
 		}
 		ksize = snprintf(kbuf, sizeof(kbuf),
-			"%c%c%s%c%s%c%s%c0%c #%s%s%s%s%s#%d\n",
+			"%c%c%s%c%s%c%s%c0%c#%s%s%s%s%s#%d\n",
 			(status == CONF_OTHERKILL ? 'k' : 'K'),
 			IRCDCONF_DELIMITER, host, IRCDCONF_DELIMITER, reason,
 			IRCDCONF_DELIMITER, user, IRCDCONF_DELIMITER,
