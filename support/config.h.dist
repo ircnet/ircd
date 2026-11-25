@@ -976,10 +976,10 @@
 #error MINLOCALNICKLEN bigger than (max)LOCALNICKLEN
 #endif
 
-/* well, we save some memory if we don't actually need either of the hashes */
-#if defined(YLINE_LIMITS_IPHASH) || defined(FIND_USERHOST_IPHASH)
+/* Always enable IP hashing for cloaked clients
+ * and other features requiring IP-based lookups or connection limits.
+ */
 #define USE_IPHASH
-#endif
 
 #if !defined(YLINE_LIMITS_IPHASH) || !defined(FIND_USERHOST_IPHASH)
 #define USE_HOSTHASH
