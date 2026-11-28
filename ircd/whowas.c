@@ -374,7 +374,7 @@ int	m_whowas(aClient *cptr, aClient *sptr, int parc, char *parv[])
 	Reg	aName	*wp, *wp2 = NULL;
 	Reg	int	j = 0;
 	Reg	anUser	*up = NULL;
-	int	max = -1;
+	long	max = -1;
 	/*
 	 * 2014-04-19  Kurt Roeckx
 	 *  * whowas.c/m_whowas(): Initialize p to NULL for call to strtoken()
@@ -387,14 +387,14 @@ int	m_whowas(aClient *cptr, aClient *sptr, int parc, char *parv[])
 		return 1;
 	    }
 	if (parc > 2)
-		max = atoi(parv[2]);
+		max = strtol(parv[2], NULL, 10);
 	if (parc > 3)
 		if (hunt_server(cptr,sptr,":%s WHOWAS %s %s :%s", 3,parc,parv))
 			return 3;
 
 	parv[1] = canonize(parv[1]);
-	if (!MyConnect(sptr))
-		max = MIN(max, 20);
+	if (!MyConnect(sptr) && (max <= 0 || max > 20))
+		max = 20;
 
 	for (s = parv[1]; (nick = strtoken(&p, s, ",")); s = NULL)
 	    {
