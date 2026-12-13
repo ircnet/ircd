@@ -32,6 +32,7 @@ EXTERN int m_version (aClient *cptr, aClient *sptr, int parc,
 			  char *parv[]);
 EXTERN int m_squit (aClient *cptr, aClient *sptr, int parc, char *parv[]);
 EXTERN int check_version (aClient *cptr);
+EXTERN int check_link (aClient *cptr);
 EXTERN int m_smask (aClient *cptr, aClient *sptr, int parc, char *parv[]);
 EXTERN int m_server (aClient *cptr, aClient *sptr, int parc,
 			 char *parv[]);

@@ -34,7 +34,6 @@ static const volatile char rcsid[] = "@(#)$Id: s_serv.c,v 1.299 2011/01/20 14:26
 
 static	char	buf[BUFSIZE];
 
-static	int	check_link (aClient *);
 static	int	get_version (char *, char *);
 static	void	trace_one (aClient *, aClient *);
 static	void	report_listeners(aClient *, char *);
@@ -3417,7 +3416,7 @@ int	find_server_num(char *sname)
 **
 **	returns 0 if link load is light, -1 otherwise.
 */
-static	int	check_link(aClient *cptr)
+int	check_link(aClient *cptr)
 {
 	/* This matches opers, servers, services and local clients, so they
 	** are not subject to RPL_TRYAGAIN. --B. */

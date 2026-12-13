@@ -392,6 +392,12 @@ int	m_whowas(aClient *cptr, aClient *sptr, int parc, char *parv[])
 		if (hunt_server(cptr,sptr,":%s WHOWAS %s %s :%s", 3,parc,parv))
 			return 3;
 
+	if (check_link(sptr))
+	{
+		sendto_one(sptr, replies[RPL_TRYAGAIN], ME, BadTo(parv[0]), "WHOWAS");
+		return 5;
+	}
+
 	parv[1] = canonize(parv[1]);
 	if (!MyConnect(sptr) && (max <= 0 || max > 20))
 		max = 20;
