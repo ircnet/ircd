@@ -841,7 +841,6 @@ static	void	parse_ircd(void)
 			p = iauth_skip_ws(p);
 			if (*p == ':')
 				p++;
-			p = iauth_skip_ws(p);
 
 			if (*p)
 			{
