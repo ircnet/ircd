@@ -758,35 +758,35 @@ aConfItem	*count_cnlines(Link *lp)
 }
 
 #ifdef ENABLE_CIDR_LIMITS
-static int	add_cidr_limit(aClient *cptr, aConfItem *aconf)
+static int	check_cidr_limit(aClient *cptr, aConfItem *aconf,
+				 patricia_node_t **pnode)
 {
-	patricia_node_t *pnode;
 	struct IN_ADDR addr = get_client_addr(cptr);
 
 	if(aconf->class->cidr_amount == 0 || aconf->class->cidr_len == 0)
 		return -1;
 
-	pnode = patricia_match_ip(ConfCidrTree(aconf), &addr);
-
-	/* doesn't exist, create and then allow */
-	if(pnode == NULL)
-	{
-		pnode = patricia_make_and_lookup_ip(ConfCidrTree(aconf),
-											&addr,
-											aconf->class->cidr_len);
-
-		if(pnode == NULL)
-			return -1;
-
-		pnode->data++;
-		return 1;
-	}
-
-	if((long)pnode->data >= aconf->class->cidr_amount)
+	*pnode = patricia_match_ip(ConfCidrTree(aconf), &addr);
+	if(*pnode != NULL && (long)(*pnode)->data >= aconf->class->cidr_amount)
 		return 0;
 
-	pnode->data++;
 	return 1;
+}
+
+static void	add_cidr_limit(aClient *cptr, aConfItem *aconf,
+			       patricia_node_t *pnode)
+{
+	if(pnode == NULL)
+	{
+		struct IN_ADDR addr = get_client_addr(cptr);
+
+		pnode = patricia_make_and_lookup_ip(ConfCidrTree(aconf),
+						   &addr, aconf->class->cidr_len);
+		if(pnode == NULL)
+			return;
+	}
+
+	pnode->data++;
 }
 
 static void	remove_cidr_limit(aClient *cptr, aConfItem *aconf)
@@ -936,6 +936,10 @@ int attach_conf_check_limits(aClient *cptr, aConfItem *aconf, anUser *user, int 
 int	attach_conf(aClient *cptr, aConfItem *aconf)
 {
 	Reg	Link	*lp;
+#ifdef ENABLE_CIDR_LIMITS
+	patricia_node_t *cidr_node = NULL;
+	int cidr_status = -1;
+#endif
 
 	if (is_attached(aconf, cptr))
 		return 1;
@@ -961,7 +965,8 @@ int	attach_conf(aClient *cptr, aConfItem *aconf)
 		/* check on local/global limits per host and per user@host */
 
 #ifdef ENABLE_CIDR_LIMITS
-		if(!add_cidr_limit(cptr, aconf))
+		cidr_status = check_cidr_limit(cptr, aconf, &cidr_node);
+		if(!cidr_status)
 			return -4; /* EXITC_LHMAX */
 #endif
 		/*
@@ -1015,6 +1020,10 @@ int	attach_conf(aClient *cptr, aConfItem *aconf)
 	aconf->clients++;
 	if (aconf->status & CONF_CLIENT_MASK)
 		ConfLinks(aconf)++;
+#ifdef ENABLE_CIDR_LIMITS
+	if(cidr_status > 0)
+		add_cidr_limit(cptr, aconf, cidr_node);
+#endif
 	return 0;
 }
 
